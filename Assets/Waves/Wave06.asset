@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9e356bfe7976c44fac02b953340c5cd, type: 3}
+  m_Name: Wave06
+  m_EditorClassIdentifier: 
+  waveName: Pirate King
+  groups:
+  - poolTag: Boss
+    count: 1
+    spawnInterval: 2
+    pattern: 1
+  - poolTag: EnemyBasic
+    count: 6
+    spawnInterval: 1.5
+    pattern: 0
+  timeBetweenGroups: 1.5
+  waitUntilCleared: 1
