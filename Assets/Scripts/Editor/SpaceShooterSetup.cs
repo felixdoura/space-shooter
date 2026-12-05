@@ -441,8 +441,7 @@ public static class SpaceShooterSetup
         camGo.AddComponent<CameraShake>();
 
         // Background
-        var stars = new GameObject("Starfield").AddComponent<StarfieldScroller>();
-        stars.planetSprite = LoadSprite("Backgrounds/Planet.png");
+        new GameObject("Starfield").AddComponent<StarfieldScroller>();
 
         // Managers
         var managers = new GameObject("_Managers").transform;
@@ -473,7 +472,17 @@ public static class SpaceShooterSetup
 
     // ───────────────────────────── UI ─────────────────────────────
 
-    static Font UIFont => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+    // Orbitron (SIL Open Font License) in three weights; falls back to Unity's built-in font.
+    const string FontDir = "Assets/Fonts";
+    static Font TitleFont => LoadFont("Orbitron-Black");
+    static Font BodyFont => LoadFont("Orbitron-Bold");
+    static Font SmallFont => LoadFont("Orbitron-Medium");
+
+    static Font LoadFont(string name)
+    {
+        var font = AssetDatabase.LoadAssetAtPath<Font>(FontDir + "/" + name + ".ttf");
+        return font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+    }
 
     static void BuildUI()
     {
@@ -585,7 +594,7 @@ public static class SpaceShooterSetup
     {
         var rt = NewRect(parent, name, anchor, position, new Vector2(900f, size * 1.6f));
         var text = rt.gameObject.AddComponent<Text>();
-        text.font = UIFont;
+        text.font = size >= 40 ? TitleFont : size >= 20 ? BodyFont : SmallFont;
         text.text = content;
         text.fontSize = size;
         text.alignment = align;
@@ -614,6 +623,7 @@ public static class SpaceShooterSetup
 
         var text = MakeLabel(rt, "Label", label, Mathf.RoundToInt(size.y * 0.42f), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero,
             new Color(0.03f, 0.05f, 0.08f, 1f));
+        text.font = BodyFont;
         var shadow = text.GetComponent<Shadow>();
         if (shadow != null) Object.DestroyImmediate(shadow);
         return button;
