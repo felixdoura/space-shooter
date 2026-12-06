@@ -28,6 +28,12 @@ public class UIManager : MonoBehaviour
     public Text highScoreText;
     public GameObject newHighScoreLabel;
 
+    [Header("Touch / portrait")]
+    public Text menuControlsText;
+    public Text pauseHintText;
+    public Text gameOverHintText;
+    public Button pauseButton;
+
     [Header("Buttons")]
     public Button startButton;
     public Button resumeButton;
@@ -37,6 +43,12 @@ public class UIManager : MonoBehaviour
     public float bannerDuration = 1.8f;
 
     float bannerTimer;
+    CanvasScaler scaler;
+    bool? lastTouchMode;
+    bool? lastPortrait;
+
+    const string DesktopControls = "MOVE  WASD / ARROWS      SHOOT  SPACE / CLICK      PAUSE  P / ESC\n\nPRESS ENTER TO START";
+    const string TouchControls = "DRAG ANYWHERE TO MOVE\nAUTO-FIRE WHILE TOUCHING\n\nTAP PLAY TO START";
 
     void Start()
     {
@@ -63,6 +75,10 @@ public class UIManager : MonoBehaviour
         if (resumeButton != null) resumeButton.onClick.AddListener(() => { ClearSelection(); if (GameManager.Instance != null) GameManager.Instance.TogglePause(); });
         if (restartButton != null) restartButton.onClick.AddListener(() => { ClearSelection(); if (GameManager.Instance != null) GameManager.Instance.RestartGame(); });
         if (menuButton != null) menuButton.onClick.AddListener(() => { ClearSelection(); if (GameManager.Instance != null) GameManager.Instance.BackToMenu(); });
+        if (pauseButton != null) pauseButton.onClick.AddListener(() => { ClearSelection(); if (GameManager.Instance != null) GameManager.Instance.TogglePause(); });
+
+        scaler = GetComponent<CanvasScaler>();
+        RefreshLayout();
 
         if (game != null && game.IsPlaying()) ShowHUD();
         else ShowMenu();
@@ -70,6 +86,8 @@ public class UIManager : MonoBehaviour
 
     void Update()
     {
+        RefreshLayout();
+
         if (bannerTimer > 0f)
         {
             bannerTimer -= Time.unscaledDeltaTime;
@@ -89,6 +107,33 @@ public class UIManager : MonoBehaviour
                 float t = Mathf.Clamp01(boss.CurrentHealth / (float)Mathf.Max(1, boss.MaxHealthScaled));
                 bossBarFill.localScale = new Vector3(t, 1f, 1f);
             }
+        }
+    }
+
+    // Adapts texts to touch screens and the canvas scale to portrait screens. A PC in landscape keeps the original layout.
+    void RefreshLayout()
+    {
+        bool touch = PlayerController.TouchMode;
+        if (lastTouchMode != touch)
+        {
+            lastTouchMode = touch;
+            if (menuControlsText != null) menuControlsText.text = touch ? TouchControls : DesktopControls;
+            if (pauseHintText != null) pauseHintText.text = touch ? "TAP RESUME TO CONTINUE" : "P / ESC TO RESUME";
+            if (gameOverHintText != null) gameOverHintText.gameObject.SetActive(!touch);
+        }
+
+        if (pauseButton != null)
+        {
+            bool show = touch && hudPanel != null && hudPanel.activeSelf;
+            if (pauseButton.gameObject.activeSelf != show) pauseButton.gameObject.SetActive(show);
+        }
+
+        bool portrait = Screen.height > Screen.width;
+        if (scaler != null && lastPortrait != portrait)
+        {
+            lastPortrait = portrait;
+            scaler.referenceResolution = portrait ? new Vector2(700f, 1120f) : new Vector2(960f, 600f);
+            scaler.matchWidthOrHeight = portrait ? 0f : 0.5f;
         }
     }
 

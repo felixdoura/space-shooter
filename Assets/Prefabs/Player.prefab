@@ -148,6 +148,7 @@ MonoBehaviour:
   lifeCap: 5
   invincibilityDuration: 2
   blinkInterval: 0.1
+  touchSensitivity: 1.25
   hitEffectTag: ExplosionEnemy
   deathEffectTag: ExplosionBig
   OnLivesChanged:

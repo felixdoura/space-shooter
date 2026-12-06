@@ -21,6 +21,10 @@ public class PlayerController : MonoBehaviour, IDamageable
     public float invincibilityDuration = 2f;
     public float blinkInterval = 0.1f;
 
+    [Header("Touch (phones and tablets)")]
+    [Tooltip("1 = the ship moves exactly as far as the finger.")]
+    public float touchSensitivity = 1.25f;
+
     [Header("Effects")]
     public string hitEffectTag = "ExplosionEnemy";
     public string deathEffectTag = "ExplosionBig";
@@ -31,11 +35,19 @@ public class PlayerController : MonoBehaviour, IDamageable
     public Team Team => Team.Player;
     public WeaponController Weapon { get; private set; }
 
+    // True on phones/tablets, or as soon as any touch is seen. PC with mouse and keyboard never enters it.
+    public static bool TouchMode { get; private set; }
+
     Rigidbody2D rb;
     SpriteRenderer spriteRenderer;
     bool isInvincible;
     Vector2 moveInput;
     float bank; // -1..1
+
+    int touchId = -1;
+    Vector2 lastTouchPosition;
+    Vector2 touchMoveWorld;   // finger movement since the last physics step, in world units
+    float touchBank;
 
     void Awake()
     {
@@ -45,27 +57,74 @@ public class PlayerController : MonoBehaviour, IDamageable
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         Weapon = GetComponent<WeaponController>();
         CurrentLives = maxLives;
+        if (Application.isMobilePlatform) TouchMode = true;
     }
 
     void Update()
     {
+        if (Input.touchCount > 0) TouchMode = true;
+
         if (!GameManager.Playing)
         {
             moveInput = Vector2.zero;
+            touchMoveWorld = Vector2.zero;
+            touchId = -1;
             return;
         }
 
         moveInput = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+        bool touching = ReadTouch();
 
-        bool firing = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.J) || Input.GetMouseButton(0);
+        bool firing = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.J) || Input.GetMouseButton(0) || touching;
         if (firing && Weapon != null) Weapon.TryFire();
 
         UpdateBanking();
     }
 
+    // Relative drag: the ship copies the finger's movement from wherever it touches,
+    // so the finger never covers the ship. Firing is automatic while a finger is down.
+    bool ReadTouch()
+    {
+        touchBank = 0f;
+        if (Input.touchCount == 0)
+        {
+            touchId = -1;
+            return false;
+        }
+
+        Touch touch = default;
+        bool found = false;
+        for (int i = 0; i < Input.touchCount; i++)
+        {
+            var t = Input.GetTouch(i);
+            if (t.fingerId == touchId) { touch = t; found = true; break; }
+        }
+        if (!found)
+        {
+            touch = Input.GetTouch(0);
+            touchId = touch.fingerId;
+            lastTouchPosition = touch.position;
+        }
+
+        if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+        {
+            touchId = -1;
+            return false;
+        }
+
+        Vector2 deltaPixels = touch.position - lastTouchPosition;
+        lastTouchPosition = touch.position;
+        float worldPerPixel = 2f * ScreenBounds.HalfHeight / Mathf.Max(1, Screen.height);
+        Vector2 deltaWorld = deltaPixels * worldPerPixel * touchSensitivity;
+        touchMoveWorld += deltaWorld;
+        touchBank = Mathf.Clamp(deltaWorld.x / Mathf.Max(0.001f, Time.deltaTime) / moveSpeed, -1f, 1f);
+        return true;
+    }
+
     void UpdateBanking()
     {
-        bank = Mathf.MoveTowards(bank, moveInput.x, Time.deltaTime * bankSmooth * 0.5f);
+        float target = Mathf.Abs(moveInput.x) > 0.01f ? moveInput.x : touchBank;
+        bank = Mathf.MoveTowards(bank, target, Time.deltaTime * bankSmooth * 0.5f);
         if (spriteRenderer == null || bankFrames == null || bankFrames.Length < 5) return;
         int index = Mathf.Clamp(Mathf.RoundToInt((bank + 1f) * 2f), 0, 4);
         if (bankFrames[index] != null) spriteRenderer.sprite = bankFrames[index];
@@ -75,7 +134,8 @@ public class PlayerController : MonoBehaviour, IDamageable
     {
         if (!GameManager.Playing) return;
 
-        Vector2 next = rb.position + moveInput.normalized * moveSpeed * Time.fixedDeltaTime;
+        Vector2 next = rb.position + moveInput.normalized * moveSpeed * Time.fixedDeltaTime + touchMoveWorld;
+        touchMoveWorld = Vector2.zero;
         float hw = ScreenBounds.HalfWidth - edgePadding;
         float hh = ScreenBounds.HalfHeight - edgePadding;
         next.x = Mathf.Clamp(next.x, -hw, hw);

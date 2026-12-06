@@ -526,6 +526,14 @@ public static class SpaceShooterSetup
         ui.bossBar = bossBar.gameObject;
         ui.bossBarFill = fill;
 
+        // Pause button: only shown on touch screens (UIManager toggles it).
+        ui.pauseButton = MakeButton(hud, "PauseButton", "II", Vector2.zero, new Vector2(88f, 72f)); // big enough for a thumb
+        var pauseRect = (RectTransform)ui.pauseButton.transform;
+        pauseRect.anchorMin = pauseRect.anchorMax = pauseRect.pivot = new Vector2(0.5f, 1f);
+        pauseRect.anchoredPosition = new Vector2(0f, -10f);
+        ui.pauseButton.GetComponent<Image>().color = new Color(0f, 1f, 0.7f, 0.55f);
+        ui.pauseButton.gameObject.SetActive(false);
+
         // Menu
         var menu = MakePanel(root, "Menu", new Color(0f, 0f, 0f, 0.55f));
         ui.menuPanel = menu.gameObject;
@@ -533,7 +541,7 @@ public static class SpaceShooterSetup
         MakeLabel(menu, "Subtitle", "Survive the pirate fleet", 20, TextAnchor.MiddleCenter, center, new Vector2(0f, 85f), Muted);
         ui.startButton = MakeButton(menu, "StartButton", "PLAY", new Vector2(0f, 10f), new Vector2(220f, 56f));
         ui.menuHighScoreText = MakeLabel(menu, "HighScore", "BEST  0", 20, TextAnchor.MiddleCenter, center, new Vector2(0f, -55f), Amber);
-        MakeLabel(menu, "Controls", "MOVE  WASD / ARROWS      SHOOT  SPACE / CLICK      PAUSE  P / ESC\n\nPRESS ENTER TO START",
+        ui.menuControlsText = MakeLabel(menu, "Controls", "MOVE  WASD / ARROWS      SHOOT  SPACE / CLICK      PAUSE  P / ESC\n\nPRESS ENTER TO START",
             16, TextAnchor.MiddleCenter, center, new Vector2(0f, -150f), Muted);
         MakeLabel(menu, "Footer", "felixdoura.github.io", 14, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Color(1f, 1f, 1f, 0.35f));
 
@@ -542,7 +550,7 @@ public static class SpaceShooterSetup
         ui.pausePanel = pause.gameObject;
         MakeLabel(pause, "Title", "PAUSED", 52, TextAnchor.MiddleCenter, center, new Vector2(0f, 70f), Neon);
         ui.resumeButton = MakeButton(pause, "ResumeButton", "RESUME", new Vector2(0f, -10f), new Vector2(220f, 56f));
-        MakeLabel(pause, "Hint", "P / ESC TO RESUME", 16, TextAnchor.MiddleCenter, center, new Vector2(0f, -80f), Muted);
+        ui.pauseHintText = MakeLabel(pause, "Hint", "P / ESC TO RESUME", 16, TextAnchor.MiddleCenter, center, new Vector2(0f, -80f), Muted);
 
         // Game Over
         var over = MakePanel(root, "GameOver", new Color(0f, 0f, 0f, 0.7f));
@@ -553,7 +561,7 @@ public static class SpaceShooterSetup
         ui.newHighScoreLabel = MakeLabel(over, "NewHighScore", "NEW HIGH SCORE!", 22, TextAnchor.MiddleCenter, center, new Vector2(0f, 8f), Amber).gameObject;
         ui.restartButton = MakeButton(over, "RestartButton", "PLAY AGAIN", new Vector2(0f, -60f), new Vector2(240f, 56f));
         ui.menuButton = MakeButton(over, "MenuButton", "MENU", new Vector2(0f, -128f), new Vector2(160f, 44f));
-        MakeLabel(over, "Hint", "PRESS ENTER TO RESTART", 16, TextAnchor.MiddleCenter, center, new Vector2(0f, -190f), Muted);
+        ui.gameOverHintText = MakeLabel(over, "Hint", "PRESS ENTER TO RESTART", 16, TextAnchor.MiddleCenter, center, new Vector2(0f, -190f), Muted);
 
         hud.gameObject.SetActive(false);
         pause.gameObject.SetActive(false);
